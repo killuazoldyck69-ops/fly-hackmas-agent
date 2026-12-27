@@ -1,0 +1,16 @@
+{
+  "description": "Sprite \u2014 a personal agent with memory and live connectors, deploy-ready for Fly.io Sprites",
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "main": "server.js",
+  "name": "fly-hackmas-agent",
+  "scripts": {
+    "dev": "node --watch server.js",
+    "start": "node server.js",
+    "test": "node --test test/agent.test.js"
+  },
+  "type": "commonjs",
+  "version": "1.0.0"
+}

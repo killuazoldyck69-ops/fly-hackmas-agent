@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprite — your personal agent</title>
+<meta name="description" content="A personal agent with memory and live connectors (GitHub, weather, Hacker News). Zero dependencies, deploy-ready for Fly.io Sprites.">
+<style>
+:root{--bg:#0b0e1a;--bg2:#12172e;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.11);--text:#eef1ff;--muted:#9aa3c7;--acc:#7c6cff;--acc2:#2dd4bf;--warn:#fbbf24;--bad:#fb7185;--radius:18px}
+[data-theme=light]{--bg:#eef1fb;--bg2:#fff;--card:rgba(255,255,255,.75);--line:rgba(20,25,60,.12);--text:#161b36;--muted:#5b648a}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 15% -10%,#3b2d8f55,transparent),radial-gradient(800px 500px at 95% 0,#0f766e44,transparent),var(--bg);color:var(--text);min-height:100vh}
+a{color:var(--acc2)}button{font:inherit;cursor:pointer}
+header{display:flex;align-items:center;gap:14px;padding:16px 22px;max-width:1400px;margin:auto;flex-wrap:wrap}
+.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;font-size:24px;box-shadow:0 8px 28px #7c6cff66;animation:float 3.5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-4px) rotate(-3deg)}}
+h1{font-size:22px;margin:0;letter-spacing:-.02em}h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:13px}.spacer{flex:1}
+.pill{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:8px 14px;font-size:13px}
+.pill:hover{border-color:var(--acc)}
+main{max-width:1400px;margin:auto;padding:6px 22px 30px;display:grid;grid-template-columns:minmax(360px,1.15fr) 1fr;gap:18px}
+@media(max-width:980px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;backdrop-filter:blur(14px);box-shadow:0 12px 40px rgba(0,0,0,.18)}
+.card h2{margin:0 0 12px;font-size:14px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+.badge{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);text-transform:none;letter-spacing:0}
+.badge.live{color:var(--acc2);border-color:var(--acc2)}.badge.demo{color:var(--warn);border-color:var(--warn)}
+/* chat */
+#chatCard{display:flex;flex-direction:column;height:calc(100vh - 150px);min-height:560px;position:sticky;top:14px}
+@media(max-width:980px){#chatCard{position:static;height:70vh}}
+#msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-right:4px;scroll-behavior:smooth}
+.msg{max-width:88%;padding:12px 15px;border-radius:16px;line-height:1.55;font-size:14.5px;white-space:pre-wrap;word-break:break-word;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.msg.agent{background:var(--bg2);border:1px solid var(--line);border-bottom-left-radius:5px;align-self:flex-start}
+.msg.user{background:linear-gradient(135deg,var(--acc),#5b8cff);color:#fff;border-bottom-right-radius:5px;align-self:flex-end}
+.typing{display:flex;gap:5px;padding:14px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:b 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{transform:translateY(-5px);opacity:.4}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:7px 12px;font-size:13px}
+.chip:hover{border-color:var(--acc2);color:var(--acc2)}
+#composer{display:flex;gap:10px}#input{flex:1;background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:14px;padding:13px 15px;font:inherit;outline:none}
+#input:focus{border-color:var(--acc)}
+#send{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border:0;border-radius:14px;padding:0 20px;font-weight:700}
+/* dashboard */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-content:start}
+@media(max-width:620px){.grid{grid-template-columns:1fr}}
+.wide{grid-column:1/-1}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{text-align:center;padding:14px 6px}.stat b{font-size:26px;display:block}.stat span{color:var(--muted);font-size:12px}
+.temp{font-size:52px;font-weight:800;letter-spacing:-.03em}.hours{display:flex;gap:8px;align-items:flex-end;height:64px;margin-top:10px}
+.hour{flex:1;text-align:center;font-size:11px;color:var(--muted)}.hour i{display:block;margin:4px auto;width:70%;border-radius:6px 6px 0 0;background:linear-gradient(var(--acc2),var(--acc))}
+.task{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.task:last-child{border:0}.task.done .t{text-decoration:line-through;color:var(--muted)}
+.check{width:22px;height:22px;border-radius:7px;border:2px solid var(--acc);background:transparent;color:#fff;flex:none}
+.task.done .check{background:var(--acc2);border-color:var(--acc2)}
+.t{flex:1;font-size:14.5px}.meta{font-size:12px;color:var(--muted)}
+.pri{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}.pri.high{background:#fb718533;color:var(--bad)}.pri.medium{background:#fbbf2433;color:var(--warn)}.pri.low{background:#2dd4bf2b;color:var(--acc2)}
+.del{background:none;border:0;color:var(--muted)}.del:hover{color:var(--bad)}
+.addrow{display:flex;gap:8px;margin-top:12px}.addrow input{flex:1;background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:11px;padding:10px 12px;font:inherit;min-width:0}
+.addrow select,.addrow button{background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:11px;padding:10px}
+.goal{margin:12px 0}.goal .row{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width 1s ease}
+.item{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.item:last-child{border:0}
+.note{font-size:14px;padding:9px 0;border-bottom:1px solid var(--line)}.note:last-child{border:0}
+#focusBar{display:none;align-items:center;gap:14px;margin:0 auto 14px;max-width:1356px;padding:14px 20px}
+#focusBar.on{display:flex}#focusTime{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+footer{max-width:1400px;margin:auto;padding:0 22px 28px;color:var(--muted);font-size:13px;display:flex;gap:16px;flex-wrap:wrap}
+canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+</style></head><body>
+<canvas id="confetti"></canvas>
+<header>
+  <div class="logo">✨</div>
+  <div><h1>Sprite <span>· personal agent</span></h1><div class="sub">Memory + live connectors · works with zero API keys · deploy-ready for Fly.io Sprites</div></div>
+  <div class="spacer"></div>
+  <span class="pill" id="clock">—</span>
+  <button class="pill" id="focusBtn">🍅 Focus 25:00</button>
+  <button class="pill" id="themeBtn">🌙 Theme</button>
+  <button class="pill" id="resetBtn">↺ Reset demo</button>
+</header>
+<div class="card" id="focusBar"><span style="font-size:24px">🍅</span><div><div id="focusTime">25:00</div><div class="sub" id="focusTask">One task. No tabs.</div></div><div class="spacer"></div><button class="pill" id="focusPause">Pause</button><button class="pill" id="focusStop">Stop</button></div>
+<main>
+  <section class="card" id="chatCard">
+    <h2>Chat with Sprite <span class="badge" id="modeBadge">connecting…</span></h2>
+    <div id="msgs"></div>
+    <div class="chips" id="chips"></div>
+    <form id="composer"><input id="input" placeholder="Ask Sprite… e.g. plan my day" autocomplete="off"><button id="send">Send ↑</button></form>
+  </section>
+  <div class="grid">
+    <section class="card wide stats" id="stats"></section>
+    <section class="card"><h2>Weather <span class="badge" id="wxBadge">…</span></h2><div id="weather">Loading…</div></section>
+    <section class="card"><h2>Goals</h2><div id="goals"></div></section>
+    <section class="card wide"><h2>Priority queue <span class="badge">ranked by Sprite</span></h2><div id="tasks"></div>
+      <form class="addrow" id="addTask"><input id="newTask" placeholder="Add a task…"><select id="newPri"><option>medium</option><option>high</option><option>low</option></select><button>Add</button></form></section>
+    <section class="card"><h2>GitHub <span class="badge" id="ghBadge">…</span></h2><div id="github">Loading…</div></section>
+    <section class="card"><h2>Hacker News <span class="badge" id="hnBadge">…</span></h2><div id="news">Loading…</div></section>
+    <section class="card wide"><h2>Memory · notes & reminders</h2><div id="notes"></div></section>
+  </div>
+</main>
+<footer><span>Built for Fly.io Hack-mas by <b>killuazoldyck69</b></span><span>Connectors: GitHub · Open-Meteo · Hacker News (live, with labelled demo fallback)</span><a href="https://github.com/killuazoldyck69-ops/fly-hackmas-agent" target="_blank" rel="noopener">Source on GitHub ↗</a></footer>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let state=null, online=true;
+const DEMO=()=>({tasks:[{id:'t1',title:'Record 90-second Hack-mas demo video',priority:'high',done:false,due:'tomorrow'},{id:'t2',title:'Deploy agent to Fly Sprites',priority:'high',done:false,due:'tomorrow'},{id:'t3',title:'Share build story on Reddit and LinkedIn',priority:'medium',done:false},{id:'t4',title:'Review open-source issues',priority:'medium',done:false},{id:'t5',title:'Polish README screenshots',priority:'low',done:true}],
+notes:[{text:'Agent should explain why it prioritized a task.'},{text:'Connectors must degrade gracefully.'}],
+reminders:[{text:'Hack-mas submission deadline',at:'2027-01-02T14:00:00+06:00'}],
+goals:[{title:'Ship a public project every month',progress:65},{title:'Earn first $1,000 from indie projects',progress:32},{title:'Contribute to 10 open-source repos',progress:40}]});
+function ranked(tasks){const sc={high:50,medium:25,low:10};return tasks.filter(t=>!t.done).map(t=>({...t,score:sc[t.priority]||25})).sort((a,b)=>b.score-a.score)}
+async function api(path,opts){const r=await fetch(path,opts);if(!r.ok)throw new Error(r.status);return r.json()}
+function badge(el,src){el.textContent=src==='live'?'● live':'● demo data';el.className='badge '+src}
+function render(){
+  const open=state.tasks.filter(t=>!t.done),done=state.tasks.filter(t=>t.done);
+  $('#stats').innerHTML=[[open.length,'open tasks'],[done.length,'completed'],[state.goals.length,'goals'],[state.notes.length,'memories']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  const order=ranked(state.tasks);const doneList=state.tasks.filter(t=>t.done);
+  $('#tasks').innerHTML=[...order,...doneList].map(t=>`<div class="task ${t.done?'done':''}"><button class="check" data-toggle="${t.id}">${t.done?'✓':''}</button><div class="t">${esc(t.title)}<div class="meta">${t.score&&!t.done?'score '+t.score+' · ':''}${t.due?'due '+esc(t.due):''}</div></div><span class="pri ${t.priority}">${t.priority}</span><button class="del" data-del="${t.id}">✕</button></div>`).join('')||'<p class="sub">🎉 All clear. Add a task below.</p>';
+  $('#goals').innerHTML=state.goals.map(g=>`<div class="goal"><div class="row"><span>${esc(g.title)}</span><b>${g.progress}%</b></div><div class="bar"><i style="width:${g.progress}%"></i></div></div>`).join('');
+  $('#notes').innerHTML=state.notes.map(n=>`<div class="note">📝 ${esc(n.text)}</div>`).join('')+state.reminders.map(r=>`<div class="note">⏰ ${esc(r.text)}${r.at?' — '+new Date(r.at).toLocaleString('en-GB',{timeZone:'Asia/Dhaka'})+' (Dhaka)':''}</div>`).join('');
+  document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggle(b.dataset.toggle));
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>del(b.dataset.del));
+}
+async function toggle(id){const t=state.tasks.find(x=>x.id===id);t.done=!t.done;render();
+  if(t.done)confetti();
+  if(online)try{await api(`/api/tasks/${id}/toggle`,{method:'POST'});await refresh(false)}catch{}}
+async function del(id){state.tasks=state.tasks.filter(x=>x.id!==id);render();if(online)try{await api(`/api/tasks/${id}`,{method:'DELETE'})}catch{}}
+async function refresh(renderIt=true){try{state=await api('/api/state');online=true;$('#modeBadge').textContent='● server + memory';$('#modeBadge').className='badge live'}
+  catch{online=false;state=JSON.parse(localStorage.getItem('sprite')||'null')||DEMO();$('#modeBadge').textContent='● static demo (browser memory)';$('#modeBadge').className='badge demo'}
+  if(renderIt)render(); if(!online)localStorage.setItem('sprite',JSON.stringify(state));}
+async function connectors(){
+  try{const w=await api('/api/connectors/weather');badge($('#wxBadge'),w.source);
+    $('#weather').innerHTML=`<div class="temp">${w.tempC}°C</div><div>${esc(w.city)} · ${esc(w.label)}</div><div class="sub">feels ${w.feelsC}° · humidity ${w.humidity}% · wind ${w.windKmh} km/h</div><div class="hours">${w.hourly.map(h=>`<div class="hour">${h.tempC}°<i style="height:${Math.max(8,h.tempC)}px"></i>${h.hour}</div>`).join('')}</div>`}catch{$('#weather').textContent='Unavailable'}
+  try{const g=await api('/api/connectors/github');badge($('#ghBadge'),g.source);
+    $('#github').innerHTML=`<div class="item"><b>@${esc(g.user.login)}</b> · ${g.user.publicRepos} repos · ${g.user.followers} followers</div>`+g.repos.slice(0,4).map(r=>`<div class="item"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a> ★${r.stars} <span class="meta">${esc(r.language)} — ${esc(r.description)}</span></div>`).join('')}catch{$('#github').textContent='Unavailable'}
+  try{const n=await api('/api/connectors/news');badge($('#hnBadge'),n.source);
+    $('#news').innerHTML=n.items.slice(0,5).map(i=>`<div class="item"><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a> <span class="meta">${i.points} pts</span></div>`).join('')}catch{$('#news').textContent='Unavailable'}
+}
+function addMsg(text,who='agent'){const d=document.createElement('div');d.className='msg '+who;d.innerHTML=esc(text).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');$('#msgs').appendChild(d);$('#msgs').scrollTop=1e9;return d}
+function localReply(msg){const low=msg.toLowerCase();let m;
+  if(m=msg.match(/^(?:add task|task)[:\s]+(.+)/i)){state.tasks.unshift({id:'t'+Date.now(),title:m[1],priority:/high/i.test(msg)?'high':'medium',done:false});render();localStorage.setItem('sprite',JSON.stringify(state));return `✅ Added task: “${m[1]}” (saved in your browser — run the server for persistent memory).`}
+  if(m=msg.match(/^note[:\s]+(.+)/i)){state.notes.unshift({text:m[1]});render();localStorage.setItem('sprite',JSON.stringify(state));return '📝 Saved to memory.'}
+  if(/plan|prioriti/.test(low))return '🗓️ Your plan\n'+ranked(state.tasks).slice(0,5).map((t,i)=>`${i+1}. ${t.title} [${t.priority}]`).join('\n')+'\nStart with #1, then take a walk between blocks.';
+  if(/summar|status/.test(low))return `📋 ${state.tasks.filter(t=>!t.done).length} open, ${state.tasks.filter(t=>t.done).length} done, ${state.goals.length} goals. Top: ${ranked(state.tasks)[0]?.title||'—'}`;
+  if(/weather/.test(low))return '🌤️ Dhaka demo: 27°C, partly cloudy. Run the server (npm start) for live Open-Meteo data.';
+  if(/github/.test(low))return '🐙 Run the server for live GitHub data, or see the GitHub card.';
+  if(/news/.test(low))return '📰 See the Hacker News card — live when the server is running.';
+  if(/research/.test(low))return '🔎 Research brief: check the Hacker News + GitHub cards for live signals, save one takeaway as a note, and turn the smallest experiment into a task.';
+  if(/help|hello|hi/.test(low))return 'Try: “plan my day”, “add task: ship it”, “note: …”, “summarize”, “weather”, “github”, “news”, “research agents”.';
+  return 'Try “plan my day”, “add task: …”, or “research …”. (Static demo mode — npm start unlocks server memory + live connectors.)'}
+async function send(text){addMsg(text,'user');const t=addMsg('','agent');t.classList.add('typing');t.innerHTML='<i></i><i></i><i></i>';
+  try{if(!online)throw 0;const out=await api('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:text})});state=out.state;render();t.classList.remove('typing');t.innerHTML=esc(out.reply).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}
+  catch{await new Promise(r=>setTimeout(r,450));t.classList.remove('typing');t.textContent=localReply(text)}
+  $('#msgs').scrollTop=1e9}
+$('#composer').onsubmit=e=>{e.preventDefault();const v=$('#input').value.trim();if(!v)return;$('#input').value='';send(v)};
+$('#addTask').onsubmit=async e=>{e.preventDefault();const title=$('#newTask').value.trim();if(!title)return;$('#newTask').value='';
+  if(online){try{await api('/api/tasks',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({title,priority:$('#newPri').value})});await refresh();addMsg(`✅ Added “${title}” to your queue.`);return}catch{}}
+  state.tasks.unshift({id:'t'+Date.now(),title,priority:$('#newPri').value,done:false});render();localStorage.setItem('sprite',JSON.stringify(state))};
+['🗓️ Plan my day','🎯 Prioritize my tasks','🌤️ Weather','🐙 GitHub','📰 News','🔎 Research personal agents','📋 Summarize'].forEach(c=>{const b=document.createElement('button');b.className='chip';b.textContent=c;b.onclick=()=>send(c.replace(/^\S+\s/,''));$('#chips').appendChild(b)});
+$('#themeBtn').onclick=()=>{const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'};
+$('#resetBtn').onclick=async()=>{if(online)try{await api('/api/reset',{method:'POST'})}catch{}localStorage.removeItem('sprite');await refresh();addMsg('↺ Demo memory reset. Fresh start!')};
+setInterval(()=>{$('#clock').textContent=new Date().toLocaleString('en-GB',{timeZone:'Asia/Dhaka',weekday:'short',hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'})+' Dhaka'},1000);
+/* focus timer */
+let focusLeft=25*60,focusTimer=null;
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+$('#focusBtn').onclick=()=>{$('#focusBar').classList.add('on');const top=ranked(state.tasks)[0];$('#focusTask').textContent=top?'Focus: '+top.title:'One task. No tabs.';
+  clearInterval(focusTimer);focusTimer=setInterval(()=>{if(focusLeft>0){focusLeft--;$('#focusTime').textContent=fmt(focusLeft)}else{clearInterval(focusTimer);confetti();addMsg('🍅 Focus block complete! Take 5, stretch, then tell me what shipped.');focusLeft=25*60}},1000)};
+$('#focusPause').onclick=e=>{if(focusTimer){clearInterval(focusTimer);focusTimer=null;e.target.textContent='Resume'}else{$('#focusBtn').click();e.target.textContent='Pause'}};
+$('#focusStop').onclick=()=>{clearInterval(focusTimer);focusTimer=null;focusLeft=25*60;$('#focusTime').textContent='25:00';$('#focusBar').classList.remove('on')};
+function confetti(){const c=$('#confetti'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  const ps=Array.from({length:90},()=>({x:Math.random()*c.width,y:-20-Math.random()*150,v:2+Math.random()*4,s:5+Math.random()*7,col:['#7c6cff','#2dd4bf','#fbbf24','#fb7185'][Math.floor(Math.random()*4)],r:Math.random()*6}));
+  let n=0;(function draw(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.y+=p.v;p.r+=.05;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.col;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});if(++n<110)requestAnimationFrame(draw);else x.clearRect(0,0,c.width,c.height)})()}
+(async()=>{await refresh();connectors();
+  addMsg(`Hey, I'm Sprite ✨\nI remember your tasks, notes, reminders and goals — and I check GitHub, weather and Hacker News live.\n\n${online?'Server memory is on.':'Static demo mode: memory lives in your browser. Run npm start for the full agent.'}\nTry “plan my day” or tap a chip below.`)})();
+</script></body></html>

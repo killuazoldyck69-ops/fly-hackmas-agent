@@ -1,0 +1,39 @@
+# Sprite — Fly.io / Fly Sprites deploy config
+# Deploy (after `fly auth login`):  fly launch --no-deploy   # or: fly apps create <name>
+# then:                             fly deploy
+# Optional persistent memory:       fly volumes create sprite_data --size 1
+# (then uncomment [mounts] below). Without a volume, memory resets on restart
+# and the agent re-seeds demo data — fine for a demo, volume for real use.
+app = "fly-hackmas-agent"
+primary_region = "sin"
+
+[build]
+
+[env]
+  PORT = "8080"
+  DATA_FILE = "/data/memory.json"
+  # GITHUB_USERNAME = "killuazoldyck69-ops"
+  # Optional LLM upgrade — set as secrets, never commit:
+  #   fly secrets set OPENAI_API_KEY=...        (or OPENROUTER_API_KEY=...)
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "3s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/api/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
+
+# [mounts]
+#   source = "sprite_data"
+#   destination = "/data"
